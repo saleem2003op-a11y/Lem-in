@@ -1,7 +1,19 @@
-package lemin
+package main
+	
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+	"lem-in/internal/colony"
+)
 
 func main() {
-	fmt.Println("lem-in!")
+if len(os.Args) != 2 {
+		fmt.Println("Usage: go run . <filename>")
+		return
+	}
+	if err := colony.CheckFile(os.Args[1]); err != nil {
+		fmt.Println(err)
+	}
 }
+
