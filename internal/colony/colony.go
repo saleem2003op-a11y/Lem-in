@@ -35,7 +35,6 @@ func CheckFile(filename string) error {
 	data := string(file)
 	lines := strings.Split(data, "\n")
 
-	names := Room{}
     colony := Colony{
         Rooms:   make(map[string]*Room), // ✅ fixed
         Tunnels: make(map[string][]string),
@@ -78,13 +77,12 @@ func CheckFile(filename string) error {
 				colony.End = room
 				nextIsEnd = false
 			}
-                names.Name += parts[0]
 
 			
 		}
 	}
 	fmt.Printf("number of ants: %+v\n", colony.Ants)
-	fmt.Printf("number of  room: %+v\n", names.Name)
+	fmt.Printf("number of  room: %+v\n", colony.Rooms)
 
 	fmt.Printf("Start room: %+v\n", colony.Start)
 	fmt.Printf("End room: %+v\n", colony.End)
