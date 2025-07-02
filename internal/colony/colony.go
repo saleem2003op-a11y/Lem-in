@@ -9,7 +9,7 @@ import (
 
 type Colony struct {
 	Ants    int
-	Rooms   map[string]*Room
+Rooms   map[string]*Room 
 	Start   *Room
 	End     *Room
 	Tunnels map[string][]string
@@ -34,20 +34,33 @@ func CheckFile(filename string) error {
 
 	data := string(file)
 	lines := strings.Split(data, "\n")
-colony := Colony{}
 
-	var nextIsStart bool
+	names := Room{}
+    colony := Colony{
+        Rooms:   make(map[string]*Room), // ✅ fixed
+        Tunnels: make(map[string][]string),
+    }
+	var nextIsStart, nextIsEnd bool
 
-	for _, line := range lines {
+	for i, line := range lines {
 		line = strings.TrimSpace(line)
-
+        if i == 0 {
+			antss, _ := strconv.Atoi(line)
+             colony.Ants = antss
+          }
 		if line == "##start" {
 			nextIsStart = true
 			continue
 		}
 
+		if line == "##end" {
+			nextIsEnd = true
+			continue
+		}
+
 		parts := strings.Fields(line)
 		if len(parts) == 3 {
+			
 			xInt, err1 := strconv.Atoi(parts[1])
 			yInt, err2 := strconv.Atoi(parts[2])
 			if err1 != nil || err2 != nil {
@@ -55,16 +68,25 @@ colony := Colony{}
 			}
 
 			room := &Room{Name: parts[0], X: xInt, Y: yInt}
-
+                colony.Rooms[parts[0]] = room
 			if nextIsStart {
 				colony.Start = room
 				nextIsStart = false
 			}
 
-	
+			if nextIsEnd {
+				colony.End = room
+				nextIsEnd = false
+			}
+                names.Name += parts[0]
+
+			
 		}
 	}
+	fmt.Printf("number of ants: %+v\n", colony.Ants)
+	fmt.Printf("number of  room: %+v\n", names.Name)
 
 	fmt.Printf("Start room: %+v\n", colony.Start)
+	fmt.Printf("End room: %+v\n", colony.End)
 	return nil
 }
