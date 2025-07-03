@@ -54,9 +54,9 @@ func parseFile(lines []string) {
 
 		}
 	}
+
 	fmt.Printf("number of ants: %+v\n", colony.Ants)
 	fmt.Printf("number of  room: %+v\n", len(colony.Rooms))
-
 	fmt.Printf("Start room: %+v\n", colony.Start)
 	fmt.Printf("End room: %+v\n", colony.End)
 }
