@@ -36,7 +36,7 @@ func CheckFile(filename string) error {
 	lines := strings.Split(data, "\n")
 
 	colony := Colony{
-		Rooms:   make(map[string]*Room), // ✅ fixed
+		Rooms:   make(map[string]*Room),
 		Tunnels: make(map[string][]string),
 	}
 	var nextIsStart, nextIsEnd bool
