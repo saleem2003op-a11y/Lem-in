@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func CheckFile(filename string) []string {
+func checkFile(filename string) []string {
 	file, err := os.ReadFile(filename)
 	if err != nil {
 		utils.ThrowErr(err)

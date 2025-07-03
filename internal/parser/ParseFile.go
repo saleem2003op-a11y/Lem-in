@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func ParseFile(lines []string) {
+func parseFile(lines []string) {
 	colony := colony.ColonyStruct{
 		Rooms:   make(map[string]*colony.RoomStruct),
 		Tunnels: make(map[string][]string),

@@ -1,16 +1,14 @@
 package main
 
 import (
-	"fmt"
 	"lem-in/internal/parser"
+	"lem-in/pkg/utils"
 	"os"
 )
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Println("Usage: go run . <filename>")
-		return
+		utils.ThrowErr("Usage: go run . <filename>")
 	}
-	lines := parser.CheckFile(os.Args[1])
-	parser.ParseFile(lines)
+	parser.Parse(os.Args[1])
 }
