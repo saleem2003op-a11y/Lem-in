@@ -8,17 +8,19 @@ import (
 	"strings"
 )
 
-func parseFile(lines []string) {
+func parseFile(lines []string) (colony.ColonyStruct, error) {
 	colony := colony.ColonyStruct{
-		Rooms:   make(map[string]*colony.RoomStruct),
-		Tunnels: make(map[string][]string),
+		Rooms: make(map[string]*colony.RoomStruct),
 	}
 	var nextIsStart, nextIsEnd bool
 
 	for i, line := range lines {
 		line = strings.TrimSpace(line)
 		if i == 0 {
-			antss, _ := strconv.Atoi(line)
+			antss, err := strconv.Atoi(line)
+			if err != nil || antss < 1 {
+				utils.ThrowErr("Invalid ant count")
+			}
 			colony.Ants = antss
 		}
 		if line == "##start" {
@@ -28,6 +30,10 @@ func parseFile(lines []string) {
 
 		if line == "##end" {
 			nextIsEnd = true
+			continue
+		}
+
+		if line[0] == '#' {
 			continue
 		}
 
@@ -59,6 +65,7 @@ func parseFile(lines []string) {
 	fmt.Printf("number of  room: %+v\n", len(colony.Rooms))
 	fmt.Printf("Start room: %+v\n", colony.Start)
 	fmt.Printf("End room: %+v\n", colony.End)
+	return colony, nil
 }
 
 func newRoom(name string, x, y int) *colony.RoomStruct {

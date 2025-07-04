@@ -1,16 +1,16 @@
 package colony
 
 type ColonyStruct struct {
-	Ants    int
-	Rooms   map[string]*RoomStruct
-	Start   *RoomStruct
-	End     *RoomStruct
-	Tunnels map[string][]string
+	Ants  int
+	Rooms map[string]*RoomStruct
+	Start *RoomStruct
+	End   *RoomStruct
 }
 
 type RoomStruct struct {
-	Name string
-	X, Y int
+	Name      string
+	X, Y      int
+	Neighbors []*RoomStruct
 }
 
 type AntStruct struct {
@@ -19,6 +19,14 @@ type AntStruct struct {
 	Target  *RoomStruct
 }
 
-var (
-	Colony ColonyStruct
-)
+// arr = [[2,3,6],[4],[6],[]]
+
+//
+//finding
+
+// validate moove
+//
+
+//parsing
+//define pathes
+//1234

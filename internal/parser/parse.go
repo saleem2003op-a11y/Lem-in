@@ -1,6 +1,8 @@
 package parser
 
-func Parse(file string) {
+import "lem-in/internal/colony"
+
+func Parse(file string) (colony.ColonyStruct, error) {
 	lines := checkFile(file)
-	parseFile(lines)
+	return parseFile(lines)
 }
