@@ -9,10 +9,14 @@ import (
 )
 
 func parseFile(lines []string) (colony.ColonyStruct, error) {
-	colony := colony.ColonyStruct{
+	resultColony := colony.ColonyStruct{
 		Rooms: make(map[string]*colony.RoomStruct),
 	}
 	var nextIsStart, nextIsEnd bool
+	relations, err := getRelations(lines)
+	if err != nil {
+		return resultColony, err
+	}
 
 	for i, line := range lines {
 		line = strings.TrimSpace(line)
@@ -21,7 +25,7 @@ func parseFile(lines []string) (colony.ColonyStruct, error) {
 			if err != nil || antss < 1 {
 				utils.ThrowErr("Invalid ant count")
 			}
-			colony.Ants = antss
+			resultColony.Ants = antss
 		}
 		if line == "##start" {
 			nextIsStart = true
@@ -47,27 +51,48 @@ func parseFile(lines []string) (colony.ColonyStruct, error) {
 			}
 
 			room := newRoom(parts[0], xInt, yInt)
-			colony.Rooms[parts[0]] = room
+			resultColony.Rooms[parts[0]] = room
 			if nextIsStart {
-				colony.Start = room
+				resultColony.Start = room
 				nextIsStart = false
 			}
 
 			if nextIsEnd {
-				colony.End = room
+				resultColony.End = room
 				nextIsEnd = false
 			}
 
 		}
 	}
 
-	fmt.Printf("number of ants: %+v\n", colony.Ants)
-	fmt.Printf("number of  room: %+v\n", len(colony.Rooms))
-	fmt.Printf("Start room: %+v\n", colony.Start)
-	fmt.Printf("End room: %+v\n", colony.End)
-	return colony, nil
+	for roomName, neighborNames := range relations {
+		room, exists := resultColony.Rooms[roomName]
+		if !exists {
+			return resultColony, fmt.Errorf("room %s not found", roomName)
+		}
+
+		for _, neighborName := range neighborNames {
+			neighbor, exists := resultColony.Rooms[neighborName]
+			if !exists {
+				return resultColony, fmt.Errorf("neighbor room %s not found", neighborName)
+			}
+			room.Neighbors = append(room.Neighbors, neighbor)
+		}
+	}
+
+	// fmt.Printf("number of ants: %+v\n", resultColony.Ants)
+	// fmt.Printf("number of  room: %+v\n", len(resultColony.Rooms))
+	// fmt.Printf("Start room: %+v\n", resultColony.Start)
+	// fmt.Printf("End room: %+v\n", resultColony.End)
+	// fmt.Printf("Relations: %+v", resultColony.Rooms)
+	return resultColony, nil
 }
 
 func newRoom(name string, x, y int) *colony.RoomStruct {
-	return &colony.RoomStruct{Name: name, X: x, Y: y}
+	return &colony.RoomStruct{
+		Name:      name,
+		X:         x,
+		Y:         y,
+		Neighbors: make([]*colony.RoomStruct, 0),
+	}
 }

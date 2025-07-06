@@ -15,5 +15,5 @@ func main() {
 	if err != nil {
 		utils.ThrowErr(err)
 	}
-	fmt.Println(newcolony)
+	fmt.Println(newcolony.Rooms["1"])
 }
