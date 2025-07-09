@@ -31,10 +31,15 @@ func main() {
 
 	// ✅ Print the path to verify it
 	fmt.Print("Shortest path: ")
-	for _, room := range path {
-		fmt.Print(room.Name, " ")
+	for i, rooms := range path {
+		for _, room := range rooms {
+			fmt.Print(room.Name, " ")
+		}
+		fmt.Print("--", i)
+		fmt.Println()
 	}
-	fmt.Println()
 
 	// TODO: Here you can add your ant simulation
 }
+
+
