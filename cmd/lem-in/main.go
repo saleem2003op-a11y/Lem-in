@@ -2,10 +2,11 @@ package main
 
 import (
 	"fmt"
+	"os"
+
 	"lem-in/internal/parser"
 	"lem-in/internal/solver"
 	"lem-in/pkg/utils"
-	"os"
 )
 
 func main() {
@@ -13,33 +14,19 @@ func main() {
 		utils.ThrowErr("Usage: go run . <filename>")
 	}
 
-	newcolony, err := parser.Parse(os.Args[1])
+	filename := os.Args[1]
+
+	colony, err := parser.Parse(filename)
 	if err != nil {
-		utils.ThrowErr(err)
+		utils.ThrowErr(fmt.Sprintf("Failed to parse input: %v", err))
 	}
 
-	// ✅ Call BFS here
-	if newcolony.Start == nil || newcolony.End == nil {
-		utils.ThrowErr("Start or End room not found")
+	output, err := solver.Solve(colony)
+	if err != nil {
+		utils.ThrowErr(fmt.Sprintf("Failed to solve: %v", err))
 	}
 
-	path := solver.BFS(newcolony.Start, newcolony.End)
-
-	if path == nil {
-		utils.ThrowErr("No path found from Start to End")
+	for _, line := range output {
+		fmt.Println(line)
 	}
-
-	// ✅ Print the path to verify it
-	fmt.Print("Shortest path: ")
-	for i, rooms := range path {
-		for _, room := range rooms {
-			fmt.Print(room.Name, " ")
-		}
-		fmt.Print("--", i)
-		fmt.Println()
-	}
-
-	// TODO: Here you can add your ant simulation
 }
-
-

@@ -1,32 +1,46 @@
 package colony
 
-type ColonyStruct struct {
-	Ants  int
-	Rooms map[string]*RoomStruct
-	Start *RoomStruct
-	End   *RoomStruct
-}
-
-type RoomStruct struct {
+type Room struct {
 	Name      string
 	X, Y      int
-	Neighbors []*RoomStruct
+	Neighbors []*Room
+	IsStart   bool
+	IsEnd     bool
 }
 
-type AntStruct struct {
-	ID      int
-	Current *RoomStruct
-	Target  *RoomStruct
+type Colony struct {
+	NumberOfAnts int
+	Rooms        map[string]*Room
+	RoomsOrder   []*Room
+	Start        *Room
+	End          *Room
+	LinksRaw     [][2]string
 }
 
-// arr = [[2,3,6],[4],[6],[]]
+type Ant struct {
+	ID     int
+	Path   []*Room
+	Index  int
+	Done   bool
+	Moved  bool
+	MoveID int
+}
 
-//
-//finding
+func NewColony() *Colony {
+	return &Colony{
+		Rooms:      make(map[string]*Room),
+		RoomsOrder: make([]*Room, 0),
+		LinksRaw:   make([][2]string, 0),
+	}
+}
 
-// validate moove
-//
-
-//parsing
-//define pathes
-//1234
+func NewRoom(name string, x, y int, isStart, isEnd bool) *Room {
+	return &Room{
+		Name:      name,
+		X:         x,
+		Y:         y,
+		Neighbors: make([]*Room, 0),
+		IsStart:   isStart,
+		IsEnd:     isEnd,
+	}
+}
