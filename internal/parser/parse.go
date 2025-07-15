@@ -13,69 +13,72 @@ import (
 func Parse(filename string) (*colony.Colony, error) {
 	file, err := os.Open(filename)
 	if err != nil {
-		return nil, fmt.Errorf("failed to open file: %w", err)
+		return nil, err
 	}
 	defer file.Close()
 
-	col := colony.NewColony()
+	colony := colony.NewColony()
 	scanner := bufio.NewScanner(file)
 	lineNum := 0
 	roomMode := true
 	var isStart, isEnd bool
-
+	antsSet := false
+	countstrart := 0
+	countend := 0
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
+		line := scanner.Text()
+
 		lineNum++
+		if line == "" || strings.HasPrefix(line, "#") {
+			if line == "##start" {
+				countstrart++
+				if countstrart > 1 {
+					return nil, fmt.Errorf("erorr invalid number of start rooms ")
+				}
+				isStart = true
+			} else if line == "##end" {
+				countend++
+				if countend > 1 {
+					return nil, fmt.Errorf("erorr invalid number of end rooms ")
 
-		if line == "" || (strings.HasPrefix(line, "#") && line != "##start" && line != "##end") {
+				}
+				isEnd = true
+
+			}
 			continue
 		}
-
-		if line == "##start" {
-			isStart = true
-			continue
-		}
-		if line == "##end" {
-			isEnd = true
-			continue
-		}
-
-		if lineNum == 1 {
+		if !antsSet {
 			nAnts, err := strconv.Atoi(line)
 			if err != nil || nAnts < 1 || nAnts > 100000 {
-				return nil, fmt.Errorf("invalid number of ants: %s", line)
+				return nil, fmt.Errorf("erorr invalid case for ants")
 			}
-			col.NumberOfAnts = nAnts
+			colony.NumberOfAnts = nAnts
+			antsSet = true
 			continue
 		}
-
 		if strings.Contains(line, "-") {
 			roomMode = false
 		}
-
 		if roomMode {
-			err := addRoom(col, line, isStart, isEnd)
+			err := addRoom(colony, line, isStart, isEnd)
 			isStart, isEnd = false, false
 			if err != nil {
 				return nil, err
 			}
 		} else {
-			err := addLink(col, line)
+			err := addLink(colony, line)
 			if err != nil {
 				return nil, err
 			}
 		}
 	}
-
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("error reading file: %w", err)
-	}
-
-	if err := validateColony(col); err != nil {
 		return nil, err
 	}
-
-	return col, resolveLinks(col)
+	if colony.Start == nil || colony.End == nil {
+		return nil, fmt.Errorf("ERROR: missing start or end room")
+	}
+	return colony, resolveLinks(colony)
 }
 
 func addRoom(col *colony.Colony, line string, isStart, isEnd bool) error {
@@ -83,47 +86,32 @@ func addRoom(col *colony.Colony, line string, isStart, isEnd bool) error {
 	if len(parts) != 3 {
 		return fmt.Errorf("invalid room format: %s", line)
 	}
-
 	name, xStr, yStr := parts[0], parts[1], parts[2]
-
-	if strings.HasPrefix(name, "L") || strings.HasPrefix(name, "#") {
+	if name[0] == 'L' || name[0] == '#' {
 		return fmt.Errorf("invalid room name: %s", name)
 	}
-
 	x, err1 := strconv.Atoi(xStr)
 	y, err2 := strconv.Atoi(yStr)
 	if err1 != nil || err2 != nil {
 		return fmt.Errorf("invalid room coordinates: %s", line)
 	}
-
 	if _, exists := col.Rooms[name]; exists {
-		return fmt.Errorf("duplicate room name: %s", name)
+		return fmt.Errorf("duplicate room: %s", name)
 	}
-
-	for _, existingRoom := range col.Rooms {
-		if existingRoom.X == x && existingRoom.Y == y {
-			return fmt.Errorf("duplicate coordinates (%d, %d) for rooms %s and %s",
-				x, y, existingRoom.Name, name)
-		}
+	coordKey := fmt.Sprintf("%s,%s", xStr, yStr)
+	if _, exists := col.Coords[coordKey]; exists {
+		return fmt.Errorf("duplicate coordinates: %s", coordKey)
 	}
+	col.Coords[coordKey] = true
 
-	room := colony.NewRoom(name, x, y, isStart, isEnd)
+	room := &colony.Room{Name: name, X: x, Y: y, IsStart: isStart, IsEnd: isEnd}
 	col.Rooms[name] = room
-	col.RoomsOrder = append(col.RoomsOrder, room)
-
+	col.RoomsOrder = append(col.RoomsOrder, room) // preserve order
 	if isStart {
-		if col.Start != nil {
-			return fmt.Errorf("multiple start rooms found")
-		}
 		col.Start = room
-	}
-	if isEnd {
-		if col.End != nil {
-			return fmt.Errorf("multiple end rooms found")
-		}
+	} else if isEnd {
 		col.End = room
 	}
-
 	return nil
 }
 
@@ -132,46 +120,23 @@ func addLink(col *colony.Colony, line string) error {
 	if len(parts) != 2 {
 		return fmt.Errorf("invalid link format: %s", line)
 	}
-
-	room1, room2 := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
-
-	if room1 == room2 {
-		return fmt.Errorf("room cannot link to itself: %s", room1)
+	if parts[0] == parts[1] {
+		return fmt.Errorf("invalid link: room cannot link to itself: %s", line)
 	}
-
-	col.LinksRaw = append(col.LinksRaw, [2]string{room1, room2})
+	col.LinksRaw = append(col.LinksRaw, [2]string{parts[0], parts[1]})
 	return nil
 }
 
 func resolveLinks(col *colony.Colony) error {
-	for _, link := range col.LinksRaw {
-		room1Name, room2Name := link[0], link[1]
-
-		room1, exists1 := col.Rooms[room1Name]
-		room2, exists2 := col.Rooms[room2Name]
-
-		if !exists1 {
-			return fmt.Errorf("unknown room in link: %s", room1Name)
+	for _, pair := range col.LinksRaw {
+		a, b := pair[0], pair[1]
+		ra, okA := col.Rooms[a]
+		rb, okB := col.Rooms[b]
+		if !okA || !okB {
+			return fmt.Errorf("invalid link: %s-%s", a, b)
 		}
-		if !exists2 {
-			return fmt.Errorf("unknown room in link: %s", room2Name)
-		}
-
-		room1.Neighbors = append(room1.Neighbors, room2)
-		room2.Neighbors = append(room2.Neighbors, room1)
-	}
-	return nil
-}
-
-func validateColony(col *colony.Colony) error {
-	if col.Start == nil {
-		return fmt.Errorf("no start room found")
-	}
-	if col.End == nil {
-		return fmt.Errorf("no end room found")
-	}
-	if len(col.Rooms) == 0 {
-		return fmt.Errorf("no rooms found")
+		ra.Neighbors = append(ra.Neighbors, rb)
+		rb.Neighbors = append(rb.Neighbors, ra)
 	}
 	return nil
 }

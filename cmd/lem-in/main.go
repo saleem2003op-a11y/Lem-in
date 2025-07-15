@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"lem-in/internal/output"
 	"lem-in/internal/parser"
 	"lem-in/internal/solver"
 	"lem-in/pkg/utils"
@@ -21,12 +22,10 @@ func main() {
 		utils.ThrowErr(fmt.Sprintf("Failed to parse input: %v", err))
 	}
 
-	output, err := solver.Solve(colony)
-	if err != nil {
-		utils.ThrowErr(fmt.Sprintf("Failed to solve: %v", err))
+	pathsFound := solver.FindAllPaths(colony)
+	if len(pathsFound) == 0 {
+		utils.ThrowErr("no path found")
 	}
 
-	for _, line := range output {
-		fmt.Println(line)
-	}
+	output.PrintOutput(colony)
 }

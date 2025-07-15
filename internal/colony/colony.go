@@ -15,6 +15,7 @@ type Colony struct {
 	Start        *Room
 	End          *Room
 	LinksRaw     [][2]string
+	Coords       map[string]bool
 }
 
 type Ant struct {

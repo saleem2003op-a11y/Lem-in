@@ -1,184 +1,113 @@
 package solver
 
 import (
-	"fmt"
-	"sort"
-	"strings"
-
 	"lem-in/internal/colony"
-	"lem-in/internal/graph"
+	"sort"
 )
 
-// Solve orchestrates the entire ant pathfinding and movement simulation
-func Solve(col *colony.Colony) ([]string, error) {
-	// Find optimal paths
-	paths := graph.FindOptimalPaths(col)
-	if len(paths) == 0 {
-		return nil, fmt.Errorf("no path found from start to end")
-	}
+// FindAllPaths returns the best combination of node-disjoint paths,
+// preferring combinations with more paths, even if they're longer.
+// Among combinations with equal size, prefers shorter total length.
+func FindAllPaths(col *colony.Colony) [][]*colony.Room {
+	var allPaths [][]*colony.Room
+	queue := [][]*colony.Room{{col.Start}}
 
-	// Create output lines starting with the input echo
-	var output []string
+	// Step 1: BFS  collect all paths
+	for len(queue) > 0 {
+		path := queue[0]
+		queue = queue[1:]
+		last := path[len(path)-1]
 
-	// Echo the input
-	output = append(output, fmt.Sprintf("%d", col.NumberOfAnts))
-	for _, room := range col.RoomsOrder {
-		if room.IsStart {
-			output = append(output, "##start")
-		} else if room.IsEnd {
-			output = append(output, "##end")
+		if last == col.End {
+			allPaths = append(allPaths, path)
+			continue
 		}
-		output = append(output, fmt.Sprintf("%s %d %d", room.Name, room.X, room.Y))
-	}
-	for _, link := range col.LinksRaw {
-		output = append(output, fmt.Sprintf("%s-%s", link[0], link[1]))
-	}
-	output = append(output, "") // Empty line before moves
 
-	// Assign ants to paths and simulate movement
-	ants := assignAntsToPaths(paths, col.NumberOfAnts)
-	moveLines := simulateMovement(ants, col)
-	output = append(output, moveLines...)
-
-	return output, nil
-}
-
-// assignAntsToPaths distributes ants across available paths optimally
-func assignAntsToPaths(paths [][]*colony.Room, numAnts int) []*colony.Ant {
-	var ants []*colony.Ant
-
-	for i := 1; i <= numAnts; i++ {
-		// Find the best path (shortest total time = path length + ants already on it)
-		bestPath := paths[0]
-		bestScore := len(bestPath) + countAntsOnPath(ants, bestPath)
-
-		for j := 1; j < len(paths); j++ {
-			currentScore := len(paths[j]) + countAntsOnPath(ants, paths[j])
-			if currentScore < bestScore {
-				bestPath = paths[j]
-				bestScore = currentScore
+		for _, neighbor := range last.Neighbors {
+			if !contains(path, neighbor) || neighbor == col.End {
+				newPath := append([]*colony.Room{}, path...)
+				newPath = append(newPath, neighbor)
+				queue = append(queue, newPath)
 			}
 		}
-
-		ant := &colony.Ant{
-			ID:   i,
-			Path: bestPath,
-		}
-		ants = append(ants, ant)
 	}
 
-	return ants
+	// Step 2: sort all paths by length ASC (optional but helps with tie-breaking)
+	sort.Slice(allPaths, func(i, j int) bool {
+		return len(allPaths[i]) < len(allPaths[j])
+	})
+
+	// Step 3: Try all combinations that maximize number of disjoint paths
+	bestCombo := [][]*colony.Room{}
+	var tryCombos func(start int, current [][]*colony.Room, used map[string]bool)
+
+	tryCombos = func(start int, current [][]*colony.Room, used map[string]bool) {
+		// if current is better than bestCombo, update
+		if len(current) > len(bestCombo) ||
+			(len(current) == len(bestCombo) && totalLength(current) < totalLength(bestCombo)) {
+			bestCombo = deepCopy(current)
+		}
+
+		for i := start; i < len(allPaths); i++ {
+			path := allPaths[i]
+			if isDisjoint(path, used, col) {
+				for _, room := range path {
+					if !room.IsStart && !room.IsEnd {
+						used[room.Name] = true
+					}
+				}
+				current = append(current, path)
+				tryCombos(i+1, current, used)
+				current = current[:len(current)-1]
+				for _, room := range path {
+					if !room.IsStart && !room.IsEnd {
+						delete(used, room.Name)
+					}
+				}
+			}
+		}
+	}
+
+	tryCombos(0, [][]*colony.Room{}, make(map[string]bool))
+	return bestCombo
 }
 
-// countAntsOnPath counts how many ants are assigned to a specific path
-func countAntsOnPath(ants []*colony.Ant, path []*colony.Room) int {
-	count := 0
-	for _, ant := range ants {
-		if equalPaths(ant.Path, path) {
-			count++
+// Helpers
+
+func contains(path []*colony.Room, room *colony.Room) bool {
+	for _, r := range path {
+		if r == room {
+			return true
 		}
 	}
-	return count
+	return false
 }
 
-// equalPaths checks if two paths are identical
-func equalPaths(a, b []*colony.Room) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i].Name != b[i].Name {
+func isDisjoint(path []*colony.Room, used map[string]bool, colony *colony.Colony) bool {
+	for _, r := range path {
+		if r.IsStart || r.IsEnd {
+			continue
+		}
+		if used[r.Name] {
 			return false
 		}
 	}
 	return true
 }
 
-// simulateMovement runs the turn-by-turn simulation of ant movement
-func simulateMovement(ants []*colony.Ant, col *colony.Colony) []string {
-	var moveLines []string
-	occupiedRooms := make(map[string]*colony.Ant)
-	finished := 0
-	totalAnts := len(ants)
-	antMoveID := 1
-
-	for finished < totalAnts {
-		var turnMoves []string
-		usedTunnels := make(map[string]bool)
-		occupiedThisTurn := make(map[string]bool)
-
-		// Reset moved flag for all ants
-		for _, ant := range ants {
-			ant.Moved = false
-		}
-
-		// Process each ant's potential move
-		for _, ant := range ants {
-			if ant.Done || ant.Index >= len(ant.Path)-1 || ant.Moved {
-				continue
-			}
-
-			src := ant.Path[ant.Index].Name
-			dst := ant.Path[ant.Index+1].Name
-			tunnelKey := src + "-" + dst
-
-			// Check if move is valid
-			if usedTunnels[tunnelKey] ||
-				(dst != col.End.Name && occupiedThisTurn[dst]) ||
-				(dst != col.End.Name && occupiedRooms[dst] != nil) {
-				continue
-			}
-
-			// Execute the move
-			ant.Index++
-			room := ant.Path[ant.Index]
-
-			// Assign move ID on first move
-			if ant.MoveID == 0 {
-				ant.MoveID = antMoveID
-				antMoveID++
-			}
-
-			// Record the move
-			turnMoves = append(turnMoves, fmt.Sprintf("L%d-%s", ant.MoveID, room.Name))
-			usedTunnels[tunnelKey] = true
-			ant.Moved = true
-
-			// Update room occupancy
-			if room.Name != col.End.Name {
-				occupiedThisTurn[dst] = true
-				occupiedRooms[dst] = ant
-			}
-
-			// Check if ant reached the end
-			if room.IsEnd {
-				ant.Done = true
-				finished++
-			}
-
-			// Free the source room (unless it's the start)
-			if !ant.Path[ant.Index-1].IsStart {
-				delete(occupiedRooms, src)
-			}
-		}
-
-		// Sort moves by ant ID and add to output
-		if len(turnMoves) > 0 {
-			sort.SliceStable(turnMoves, func(i, j int) bool {
-				idI := extractMoveID(turnMoves[i])
-				idJ := extractMoveID(turnMoves[j])
-				return idI < idJ
-			})
-			moveLines = append(moveLines, strings.Join(turnMoves, " "))
-		}
+func totalLength(paths [][]*colony.Room) int {
+	sum := 0
+	for _, path := range paths {
+		sum += len(path)
 	}
-
-	return moveLines
+	return sum
 }
 
-// extractMoveID extracts the ant ID from a move string like "L3-room"
-func extractMoveID(move string) int {
-	var id int
-	fmt.Sscanf(move, "L%d-", &id)
-	return id
+func deepCopy(paths [][]*colony.Room) [][]*colony.Room {
+	copy := make([][]*colony.Room, len(paths))
+	for i, path := range paths {
+		tmp := make([]*colony.Room, len(path))
+		copy[i] = append(tmp[:0], path...)
+	}
+	return copy
 }
