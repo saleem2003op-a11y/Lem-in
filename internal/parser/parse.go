@@ -27,19 +27,18 @@ func Parse(filename string) (*colony.Colony, error) {
 	countend := 0
 	for scanner.Scan() {
 		line := scanner.Text()
-
 		lineNum++
 		if line == "" || strings.HasPrefix(line, "#") {
 			if line == "##start" {
 				countstrart++
 				if countstrart > 1 {
-					return nil, fmt.Errorf("erorr invalid number of start rooms ")
+					return nil, fmt.Errorf("invalid number of start rooms ")
 				}
 				isStart = true
 			} else if line == "##end" {
 				countend++
 				if countend > 1 {
-					return nil, fmt.Errorf("erorr invalid number of end rooms ")
+					return nil, fmt.Errorf("invalid number of end rooms ")
 
 				}
 				isEnd = true
@@ -50,7 +49,7 @@ func Parse(filename string) (*colony.Colony, error) {
 		if !antsSet {
 			nAnts, err := strconv.Atoi(line)
 			if err != nil || nAnts < 1 || nAnts > 100000 {
-				return nil, fmt.Errorf("erorr invalid case for ants")
+				return nil, fmt.Errorf("invalid case for ants")
 			}
 			colony.NumberOfAnts = nAnts
 			antsSet = true

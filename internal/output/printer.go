@@ -1,26 +1,28 @@
 package output
 
 import (
+	"bufio"
 	"fmt"
 	"lem-in/internal/colony"
+	"lem-in/pkg/utils"
 	"os"
 	"sort"
 	"strings"
 )
 
-func PrintOutput(col *colony.Colony, pathsFound [][]*colony.Room) {
-	fmt.Println(col.NumberOfAnts)
-	for _, room := range col.Rooms {
-		if room.IsStart {
-			fmt.Println("##start")
-		} else if room.IsEnd {
-			fmt.Println("##end")
-		}
-		fmt.Printf("%s %d %d\n", room.Name, room.X, room.Y)
+func PrintOutput(col *colony.Colony, pathsFound [][]*colony.Room, filename string) {
+	file, err := os.Open(filename)
+	if err != nil {
+		utils.ThrowErr(err)
 	}
-	for _, link := range col.LinksRaw {
-		fmt.Printf("%s-%s\n", link[0], link[1])
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+
+	for scanner.Scan() {
+		fmt.Println(scanner.Text())
 	}
+
 	fmt.Println()
 	sort.Slice(pathsFound, func(i, j int) bool {
 		return len(pathsFound[i]) < len(pathsFound[j])
@@ -110,8 +112,7 @@ func simulate(ants []*colony.Ant, col *colony.Colony) {
 				ant.MoveID = antMoveID
 				antMoveID++
 				if antMoveID > maxMoveID+1 {
-					fmt.Fprintln(os.Stderr, "ERROR: move numbering exceeded total ants")
-					os.Exit(1)
+					utils.ThrowErr("move numbering exceeded total ants")
 				}
 			}
 			output = append(output, fmt.Sprintf("L%d-%s", ant.MoveID, room.Name))

@@ -1,0 +1,14 @@
+the order in turns is not verry accurte
+and stil exmpale 01 is not stesfied 
+
+
+
+
+handle duplicate coord
+check if the room names dont start with # or L //still doing
+check if the line number of ant exist 
+limit the number of ants to 100000
+ignore comments 
+prevent a room to point to it self from the input and return an error 
+check the number of start and end roooms to be equl to one  // stil 
+
