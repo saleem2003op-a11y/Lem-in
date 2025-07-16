@@ -27,5 +27,5 @@ func main() {
 		utils.ThrowErr("no path found")
 	}
 
-	output.PrintOutput(colony)
+	output.PrintOutput(colony, pathsFound)
 }

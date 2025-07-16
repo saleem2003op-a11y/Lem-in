@@ -32,6 +32,7 @@ func NewColony() *Colony {
 		Rooms:      make(map[string]*Room),
 		RoomsOrder: make([]*Room, 0),
 		LinksRaw:   make([][2]string, 0),
+		Coords:     make(map[string]bool),
 	}
 }
 
