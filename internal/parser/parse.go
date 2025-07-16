@@ -48,7 +48,7 @@ func Parse(filename string) (*colony.Colony, error) {
 		}
 		if !antsSet {
 			nAnts, err := strconv.Atoi(line)
-			if err != nil || nAnts < 1 || nAnts > 100000 {
+			if err != nil || nAnts < 1 || nAnts > 50000 {
 				return nil, fmt.Errorf("invalid case for ants")
 			}
 			colony.NumberOfAnts = nAnts
