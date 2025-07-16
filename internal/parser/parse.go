@@ -117,7 +117,7 @@ func addRoom(col *colony.Colony, line string, isStart, isEnd bool) error {
 func addLink(col *colony.Colony, line string) error {
 	parts := strings.Split(line, "-")
 	if len(parts) != 2 {
-		return fmt.Errorf("invalid link format: %s", line)
+		return fmt.Errorf("invalid data format")
 	}
 	if parts[0] == parts[1] {
 		return fmt.Errorf("invalid link: room cannot link to itself: %s", line)
